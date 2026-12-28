@@ -378,7 +378,7 @@ final class HttpTvServer implements AutoCloseable {
             return statusJsonObject().toString();
         } catch (JSONException e) {
             Log.e(TAG, "Could not encode status", e);
-            return jsonError("Could not encode status");
+            return new String(jsonError("Could not encode status"), StandardCharsets.UTF_8);
         }
     }
 
@@ -389,7 +389,7 @@ final class HttpTvServer implements AutoCloseable {
             return new JSONObject().put("channels", channels).toString();
         } catch (JSONException e) {
             Log.e(TAG, "Could not encode channel list", e);
-            return jsonError("Could not encode channel list");
+            return new String(jsonError("Could not encode channel list"), StandardCharsets.UTF_8);
         }
     }
 
