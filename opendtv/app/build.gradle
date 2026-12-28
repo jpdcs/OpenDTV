@@ -38,14 +38,7 @@ android {
                 exclude 'dtvlogo/**'
                 exclude 'licenses/**'
             }
-            res {
-                exclude 'layout/**'
-                exclude 'layout-*/*'
-                exclude 'menu/**'
-                exclude 'drawable/ic_*.xml'
-                exclude 'drawable/bg_*.xml'
-                exclude 'xml/tv_input_service.xml'
-            }
+            res.srcDirs = ['src/server/res']
         }
     }
 }
