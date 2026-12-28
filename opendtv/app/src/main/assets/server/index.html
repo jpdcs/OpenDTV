@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpenDTV Server</title>
+  <style>
+    :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #10151d; color: #eef3fa; }
+    body { max-width: 900px; margin: 0 auto; padding: 24px; }
+    h1 { margin-bottom: 4px; }
+    .muted, #status { color: #aab8ca; }
+    button, a.button { display: inline-block; border: 0; border-radius: 6px; padding: 11px 16px; margin: 8px 8px 8px 0; background: #2878c8; color: white; font: inherit; text-decoration: none; cursor: pointer; }
+    button.secondary, a.secondary { background: #354354; }
+    #channels { padding: 0; list-style: none; }
+    #channels li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #293443; padding: 12px 0; }
+    .channel-name { font-weight: 600; }
+    .channel-meta { display: block; color: #aab8ca; font-size: .9rem; margin-top: 3px; }
+    .actions { white-space: nowrap; }
+    @media (max-width: 580px) { #channels li { align-items: flex-start; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <h1>OpenDTV Server</h1>
+  <p class="muted">GMA Now / IT9175 ISDB-T tuner · HTTP MPEG-TS</p>
+  <p id="status">Connecting…</p>
+  <button onclick="scan('quick')">Quick scan</button>
+  <button class="secondary" onclick="scan('full')">Full UHF scan</button>
+  <a class="button secondary" href="/api/playlist.m3u">Download M3U playlist</a>
+  <h2>Channels</h2>
+  <p id="empty" class="muted">No channels saved yet. Run a scan with the antenna connected.</p>
+  <ul id="channels"></ul>
+  <script>
+    async function refresh() {
+      try {
+        const [status, result] = await Promise.all([
+          fetch('/api/status').then(r => r.json()),
+          fetch('/api/channels').then(r => r.json())
+        ]);
+        document.getElementById('status').textContent =
+          status.message + (status.scanning ? ` · ${status.scanMessage} (${status.scanIndex}/${status.scanCount})` : '');
+        const list = document.getElementById('channels');
+        list.replaceChildren();
+        document.getElementById('empty').hidden = result.channels.length > 0;
+        for (const channel of result.channels) {
+          const row = document.createElement('li');
+          const text = document.createElement('div');
+          const name = document.createElement('span');
+          name.className = 'channel-name';
+          name.textContent = channel.virtualNumber + ' · ' + (channel.name || `Service ${channel.serviceId}`);
+          const meta = document.createElement('span');
+          meta.className = 'channel-meta';
+          meta.textContent = `${(channel.frequencyKhz / 1000).toFixed(3)} MHz · service ${channel.serviceId}`;
+          text.append(name, meta);
+          const actions = document.createElement('div');
+          actions.className = 'actions';
+          const link = document.createElement('a');
+          link.className = 'button secondary';
+          link.textContent = 'Stream';
+          link.href = `/stream?frequencyKhz=${channel.frequencyKhz}&serviceId=${channel.serviceId}`;
+          actions.append(link);
+          row.append(text, actions);
+          list.append(row);
+        }
+      } catch (error) {
+        document.getElementById('status').textContent = 'Server request failed: ' + error;
+      }
+    }
+    async function scan(mode) {
+      const response = await fetch(`/api/scan?mode=${mode}`, { method: 'POST' });
+      if (!response.ok) {
+        const error = await response.json();
+        alert(error.error || 'Could not start scan');
+      }
+      refresh();
+    }
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>

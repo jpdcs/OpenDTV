@@ -10,8 +10,6 @@ import android.hardware.usb.UsbManager;
 import android.os.Build;
 import android.util.Log;
 
-import androidx.core.content.ContextCompat;
-
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -26,8 +24,8 @@ import ph.opendtv.source.UsbTunerSource;
 import ph.opendtv.ts.TsDemux;
 
 /**
- * Process-wide owner of the one USB tuner. The Live Channels session and the channel-scan screen both go
- * through here, so there is only ever one {@link UsbTunerSource}, one demux and one "current owner".
+ * Process-wide owner of the one USB tuner. The server uses this hub for scanning and streaming, so there is
+ * only ever one {@link UsbTunerSource}, one demux and one "current owner".
  *
  * Threading: all device operations ({@link #ensureTuned}, {@link #ensurePermission}) block and must be called
  * from a background thread. {@link #acquire}, {@link #release} and the getters never block (safe on the UI thread).
@@ -133,8 +131,12 @@ public final class TunerHub {
                 done.countDown();
             }
         };
-        ContextCompat.registerReceiver(app, r, new IntentFilter(ACTION_USB_PERMISSION),
-                ContextCompat.RECEIVER_NOT_EXPORTED);
+        IntentFilter filter = new IntentFilter(ACTION_USB_PERMISSION);
+        if (Build.VERSION.SDK_INT >= 33) {
+            app.registerReceiver(r, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            app.registerReceiver(r, filter);
+        }
         try {
             // Mutable (the system adds the result extras) but explicit through setPackage: required on Android 14.
             int flags = Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0;
