@@ -12,13 +12,17 @@ USB host access is a user-granted Android permission. Open the app once and choo
 
 ## Build
 
-Open this `opendtv/` directory in Android Studio, sync Gradle, and build the `app` debug APK. The project uses the Android Gradle Plugin from the root Gradle configuration; no media-player libraries or external Java dependencies are needed.
+Install Android Studio and Android SDK Platform 35, then open this `opendtv/` directory as the project. Select JDK 17 as the Gradle JDK in **Settings > Build, Execution, Deployment > Build Tools > Gradle**, sync the project, then use **Build > Build Bundle(s) / APK(s) > Build APK(s)**.
 
-For command-line builds with an Android SDK installed:
+The Android Gradle Plugin 8.6.1 is paired with Gradle 8.7 and JDK 17. Android Studio creates `local.properties` for the SDK on your machine; that file is intentionally not versioned. No media-player libraries or external Java dependencies are needed.
+
+For command-line builds, install JDK 17 and Android SDK Platform 35, set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) to your SDK directory, then run:
 
 ```sh
 ./gradlew :app:assembleDebug
 ```
+
+On Windows, use `gradlew.bat :app:assembleDebug`. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 Install the APK, start **OpenDTV Server**, and grant tuner access. The app starts a foreground service and displays the server address. The service also starts at boot by default; disable **Start server automatically after boot** in the app if undesired. Some Android TV firmwares require their own autostart/auto-launch setting.
 
